@@ -38,6 +38,52 @@ if ( ! class_exists( 'WP_Post' ) ) {
 		public $post_title = '';
 		/** @var string */
 		public $post_excerpt = '';
+		/** @var string */
+		public $post_password = '';
+	}
+}
+
+if ( ! class_exists( 'WP_REST_Request' ) ) {
+	/**
+	 * Just enough of WP_REST_Request for unit tests: URL params read as array keys.
+	 */
+	class WP_REST_Request implements ArrayAccess { // phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+		/** @var array<string, mixed> */
+		private $params;
+
+		/**
+		 * @param array<string, mixed> $params Params.
+		 */
+		public function __construct( array $params = array() ) {
+			$this->params = $params;
+		}
+
+		/** @param mixed $key Key. */
+		#[\ReturnTypeWillChange]
+		public function offsetExists( $key ) {
+			return isset( $this->params[ $key ] );
+		}
+
+		/** @param mixed $key Key. */
+		#[\ReturnTypeWillChange]
+		public function offsetGet( $key ) {
+			return $this->params[ $key ] ?? null;
+		}
+
+		/**
+		 * @param mixed $key   Key.
+		 * @param mixed $value Value.
+		 */
+		#[\ReturnTypeWillChange]
+		public function offsetSet( $key, $value ) {
+			$this->params[ $key ] = $value;
+		}
+
+		/** @param mixed $key Key. */
+		#[\ReturnTypeWillChange]
+		public function offsetUnset( $key ) {
+			unset( $this->params[ $key ] );
+		}
 	}
 }
 

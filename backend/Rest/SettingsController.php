@@ -192,13 +192,18 @@ final class SettingsController {
 	}
 
 	/**
-	 * Audio is only served for published posts without a password.
+	 * Audio is only served for published, password-free posts of a publicly viewable post type
+	 * that haven't had audio turned off. Anyone can already read these posts on the site.
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 */
 	public function is_public_post( \WP_REST_Request $request ): bool {
 		$post = get_post( (int) $request['id'] );
-		return $post && 'publish' === $post->post_status && empty( $post->post_password );
+		return $post instanceof \WP_Post
+			&& 'publish' === $post->post_status
+			&& '' === (string) $post->post_password
+			&& is_post_type_viewable( $post->post_type )
+			&& ! PostToggle::is_disabled( $post->ID );
 	}
 
 	/**
