@@ -382,3 +382,19 @@ describe('skip and run again', () => {
     expect(lastSave.position).toBe('below')
   })
 })
+
+it('plays samples for any provider whose key is connected, and brands the header', () => {
+  const base = { id: 'browser', label: 'Browser voice', ready: true, clientSide: true, voices: [] }
+  config({
+    brand: 'Acme Audio',
+    providers: [
+      base,
+      { id: 'openai', label: 'OpenAI', ready: true, clientSide: false, voices: [] },
+      { id: 'elevenlabs', label: 'ElevenLabs', ready: false, clientSide: false, voices: [] },
+    ],
+  })
+  render(<App />)
+  expect(screen.getByRole('button', { name: 'Play sample of OpenAI' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Play sample of ElevenLabs' })).toBeDisabled()
+  expect(screen.getByText('Acme Audio')).toBeInTheDocument()
+})
