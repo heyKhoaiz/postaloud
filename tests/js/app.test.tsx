@@ -72,3 +72,47 @@ it('saves the key, tests it, and names the fix when the key is restricted', asyn
   expect(within(alert).getByRole('link', { name: /Open the fix/ })).toHaveAttribute('href', 'https://console.cloud.google.com/apis/credentials')
   expect(screen.getByRole('button', { name: 'Test voice' })).toBeInTheDocument()
 })
+
+it('keeps the open page in the URL, so reload and Back work', async () => {
+  const { unmount } = render(<App />)
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Player' }))
+  expect(window.location.hash).toBe('#player')
+  expect(screen.getByRole('heading', { level: 1, name: 'Player' })).toBeInTheDocument()
+  unmount()
+  render(<App />)
+  expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Player' })).toHaveAttribute('aria-current', 'page')
+})
+
+it('opens Home for an unknown page in the URL', () => {
+  window.history.replaceState(null, '', '#nope')
+  render(<App />)
+  expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+})
+
+it('says when there are unsaved changes, until they are saved', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => new Response(init.body as string)))
+  render(<App />)
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Player' }))
+  expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('switch', { name: 'Highlight the sentence being read' }))
+  expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+  expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
+  expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
+})
+
+it('moves through radio cards with the arrow keys', async () => {
+  render(<App />)
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Voices' }))
+  screen.getByRole('radio', { name: /Browser voice/ }).focus()
+  await userEvent.keyboard('{ArrowDown}')
+  const google = screen.getByRole('radio', { name: /Google Cloud/ })
+  expect(google).toHaveFocus()
+  expect(google).toHaveAttribute('aria-checked', 'true')
+})
+
+it('lets the browser voice set the default speed', async () => {
+  render(<App />)
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Voices' }))
+  expect(screen.getByRole('slider', { name: /Default speed/ })).toBeInTheDocument()
+})

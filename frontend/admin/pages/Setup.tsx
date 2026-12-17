@@ -12,6 +12,8 @@ type Props = {
   onChange: (s: Settings) => void
   /** Leave the wizard for the settings app. */
   onClose: () => void
+  /** The settings were saved (the last step), so the app no longer counts them as unsaved. */
+  onSaved?: (s: Settings) => void
 }
 
 const STEP_NAMES = () => [__('Voice', 'postaloud'), __('Placement', 'postaloud'), __('Done', 'postaloud')]
@@ -33,8 +35,9 @@ function voiceCopy(id: string, label: string): { name: string; desc: string } {
 }
 
 // First-run wizard: voice → placement → done. Design: docs/ui.md screen 3.
-export function Setup({ settings, onChange, onClose }: Props) {
+export function Setup({ settings, onChange, onClose, onSaved }: Props) {
   const cfg = config()
+  const brand = cfg.brand?.trim() || 'PostAloud'
   const [step, setStep] = useState(1)
   const [busy, setBusy] = useState(false)
   // Plain text, or a Google key problem with a link to its fix.
@@ -116,7 +119,9 @@ export function Setup({ settings, onChange, onClose }: Props) {
     }
     setBusy(true)
     try {
-      onChange(await api<Settings>('settings', { method: 'POST', body: settings }))
+      const saved = await api<Settings>('settings', { method: 'POST', body: settings })
+      onChange(saved)
+      onSaved?.(saved)
       const res = await api<{ setupDone: boolean; viewUrl: string }>('setup', { method: 'POST', body: { done: true } })
       setViewUrl(res.viewUrl)
       setStep(3)
@@ -150,9 +155,9 @@ export function Setup({ settings, onChange, onClose }: Props) {
         <div className="lv-wizard-head">
           <span className="lv-brand">
             <span className="lv-logo" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" /></svg>
+              <svg width="32" height="32" viewBox="0 0 100 100"><path fill="#1C1917" d="M22 0H78A22 22 0 0 1 100 22V78A22 22 0 0 1 78 100H22A22 22 0 0 1 0 78V22A22 22 0 0 1 22 0Z" /><path fill="#FFFFFF" d="M29.7 21H29.7A4.7 4.7 0 0 1 34.4 25.7V74.3A4.7 4.7 0 0 1 29.7 79H29.7A4.7 4.7 0 0 1 25 74.3V25.7A4.7 4.7 0 0 1 29.7 21Z" /><path fill="#FFFFFF" d="M43.2 21H43.2A4.7 4.7 0 0 1 47.9 25.7V51.3A4.7 4.7 0 0 1 43.2 56H43.2A4.7 4.7 0 0 1 38.5 51.3V25.7A4.7 4.7 0 0 1 43.2 21Z" /><path fill="#FFFFFF" d="M56.7 22.5H56.7A4.7 4.7 0 0 1 61.4 27.2V49.8A4.7 4.7 0 0 1 56.7 54.5H56.7A4.7 4.7 0 0 1 52 49.8V27.2A4.7 4.7 0 0 1 56.7 22.5Z" /><path fill="#E8590C" d="M70.2 26.5H70.2A4.7 4.7 0 0 1 74.9 31.2V45.8A4.7 4.7 0 0 1 70.2 50.5H70.2A4.7 4.7 0 0 1 65.5 45.8V31.2A4.7 4.7 0 0 1 70.2 26.5Z" /></svg>
             </span>
-            PostAloud
+            {brand}
           </span>
           {step < 3 && (
             <button type="button" className="lv-link" onClick={skip}>
@@ -189,7 +194,8 @@ export function Setup({ settings, onChange, onClose }: Props) {
                 {cfg.providers.map((p) => {
                   const copy = voiceCopy(p.id, p.label)
                   const checked = settings.provider === p.id
-                  const sampleOff = p.clientSide ? !canSpeak() : !(p.id === 'google' && keyWorks)
+                  // Google's key is checked here; other providers report whether their key is set.
+                  const sampleOff = p.clientSide ? !canSpeak() : p.id === 'google' ? !keyWorks : !p.ready
                   return (
                     <div key={p.id} className={`lv-voice${checked ? ' is-checked' : ''}`}>
                       <button type="button" role="radio" aria-checked={checked} className="lv-voice-pick" onClick={() => pickProvider(p.id)}>
@@ -223,7 +229,15 @@ export function Setup({ settings, onChange, onClose }: Props) {
                     <>
                       <label htmlFor="lv-wizard-key">{__('Paste your Google Cloud API key', 'postaloud')}</label>
                       <div className="lv-row">
-                        <input id="lv-wizard-key" type="password" autoComplete="off" placeholder="AIza…" value={key} onChange={(e) => setKey(e.target.value)} />
+                        <input
+                          id="lv-wizard-key"
+                          type="password"
+                          autoComplete="off"
+                          placeholder="AIza…"
+                          value={key}
+                          onChange={(e) => setKey(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && key.trim() && !keyBusy && void connect()}
+                        />
                         <button type="button" className="lv-btn" onClick={connect} disabled={!key.trim() || keyBusy}>
                           {keyBusy ? __('Connecting…', 'postaloud') : __('Connect and play a sample', 'postaloud')}
                         </button>
@@ -270,10 +284,12 @@ export function Setup({ settings, onChange, onClose }: Props) {
                 </p>
               </div>
               <div className="lv-row">
-                <a className="lv-btn lv-btn-dark lv-btn-link" href={viewUrl}>
-                  {__('View a post', 'postaloud')}
-                </a>
-                <button type="button" className="lv-btn" onClick={onClose}>
+                {viewUrl && (
+                  <a className="lv-btn lv-btn-dark lv-btn-link" href={viewUrl}>
+                    {__('View a post', 'postaloud')}
+                  </a>
+                )}
+                <button type="button" className={viewUrl ? 'lv-btn' : 'lv-btn lv-btn-dark'} onClick={onClose}>
                   {__('Fine-tune settings', 'postaloud')}
                 </button>
               </div>

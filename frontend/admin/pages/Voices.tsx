@@ -35,8 +35,10 @@ export function Voices({ settings, onChange }: Props) {
     }
   }
 
+  const [savingKey, setSavingKey] = useState(false)
   const saveKey = async () => {
     setKeyError('')
+    setSavingKey(true)
     try {
       const res = await api<{ connected: boolean }>('google-key', { method: 'POST', body: { key: key.trim() } })
       setKeySet(res.connected)
@@ -44,8 +46,17 @@ export function Voices({ settings, onChange }: Props) {
       if (res.connected) await testVoice()
     } catch (e) {
       setKeyError((e as Error).message)
+    } finally {
+      setSavingKey(false)
     }
   }
+
+  const speed = (
+    <label>
+      {__('Default speed', 'postaloud')} · {settings.speed}×
+      <input type="range" min={0.5} max={2} step={0.05} value={settings.speed} onChange={(e) => onChange({ ...settings, speed: Number(e.target.value) })} />
+    </label>
+  )
 
   return (
     <div className="lv-grid">
@@ -76,9 +87,17 @@ export function Voices({ settings, onChange }: Props) {
           <div className="lv-panel">
             <label htmlFor="lv-key">{__('API key', 'postaloud')}</label>
             <div className="lv-row">
-              <input id="lv-key" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder={keySet ? '••••••••••••' : 'AIza…'} />
-              <button type="button" className="lv-btn" onClick={saveKey} disabled={!key.trim() || testing}>
-                {__('Save and test', 'postaloud')}
+              <input
+                id="lv-key"
+                type="password"
+                autoComplete="off"
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && key.trim() && !testing && !savingKey && void saveKey()}
+                placeholder={keySet ? '••••••••••••' : 'AIza…'}
+              />
+              <button type="button" className="lv-btn" onClick={saveKey} disabled={!key.trim() || testing || savingKey}>
+                {savingKey ? __('Saving…', 'postaloud') : __('Save and test', 'postaloud')}
               </button>
             </div>
             {keySet && (
@@ -108,11 +127,15 @@ export function Voices({ settings, onChange }: Props) {
                 ))}
               </select>
             </label>
-            <label>
-              {__('Default speed', 'postaloud')} · {settings.speed}×
-              <input type="range" min={0.5} max={2} step={0.05} value={settings.speed} onChange={(e) => onChange({ ...settings, speed: Number(e.target.value) })} />
-            </label>
+            {speed}
           </div>
+        </section>
+      )}
+      {provider?.clientSide && (
+        <section className="lv-card">
+          <h2>{__('Speed', 'postaloud')}</h2>
+          <p className="lv-muted">{__("Each visitor's device picks the voice; you set how fast it reads. Visitors can still change it in the player.", 'postaloud')}</p>
+          <div className="lv-two">{speed}</div>
         </section>
       )}
       {provider && provider.id !== 'google' && !provider.clientSide && providerPanel(provider, { settings, onChange })}

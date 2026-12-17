@@ -70,7 +70,7 @@ export function Home({ settings, tiles, onOpen }: Props) {
             <div><dt>{__('Voice', 'postaloud')}</dt><dd>{voice}</dd></div>
             <div><dt>{__('Speed', 'postaloud')}</dt><dd>{settings.speed}×</dd></div>
             <div><dt>{__('Player', 'postaloud')}</dt><dd>{position}</dd></div>
-            <div><dt>{__('Plays', 'postaloud')}</dt><dd>{(cfg.plays ?? 0).toLocaleString()}</dd></div>
+            <div><dt>{__('Plays, all time', 'postaloud')}</dt><dd>{(cfg.plays ?? 0).toLocaleString()}</dd></div>
           </dl>
           <div className="lv-row">
             <button type="button" className="lv-btn lv-btn-play" onClick={sample} disabled={playing || !ready}>

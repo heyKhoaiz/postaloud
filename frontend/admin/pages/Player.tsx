@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { __ } from '../lib/i18n'
 import { config, type Settings } from '../lib/config'
 import { PositionPicker, PostTypePicker } from '../components/Placement'
@@ -111,9 +112,18 @@ export function Player({ settings, onChange }: Props) {
 
 function SayRows({ pairs, onChange }: { pairs: [string, string][]; onChange: (pairs: [string, string][]) => void }) {
   const limit = config().sayLimit ?? 200
+  const list = useRef<HTMLDivElement>(null)
+  const added = useRef(false)
+  // After "Add a word", put the cursor in the new row's first field.
+  useEffect(() => {
+    if (!added.current) return
+    added.current = false
+    const fields = list.current?.querySelectorAll<HTMLInputElement>('.lv-say-row input')
+    fields?.[fields.length - 2]?.focus()
+  }, [pairs.length])
   const update = (i: number, col: 0 | 1, value: string) => onChange(pairs.map((p, j) => (j === i ? (col === 0 ? [value, p[1]] : [p[0], value]) : p)))
   return (
-    <div className="lv-stack">
+    <div className="lv-stack" ref={list}>
       {pairs.length === 0 && <p className="lv-muted">{__('No words yet. Example: “WP” said as “WordPress”.', 'postaloud')}</p>}
       {pairs.map((p, i) => (
         <div key={i} className="lv-say-row" role="group" aria-label={`${__('Word', 'postaloud')} ${i + 1}`}>
@@ -131,7 +141,7 @@ function SayRows({ pairs, onChange }: { pairs: [string, string][]; onChange: (pa
         </div>
       ))}
       <div className="lv-row">
-        <button type="button" className="lv-btn" disabled={pairs.length >= limit} onClick={() => onChange([...pairs, ['', '']])}>
+        <button type="button" className="lv-btn" disabled={pairs.length >= limit} onClick={() => { added.current = true; onChange([...pairs, ['', '']]) }}>
           {__('Add a word', 'postaloud')}
         </button>
         <span className="lv-muted">{`${pairs.length} / ${limit}`}</span>
