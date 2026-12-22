@@ -20,7 +20,7 @@
 }
 .lv-frame { display: flex; flex-wrap: wrap; background: var(--lv-ground); border-radius: 22px; overflow: hidden; min-height: 640px; }
 .lv-side { flex: 1 1 200px; max-width: 230px; background: var(--lv-side); border-right: 1px solid var(--lv-line); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
-.lv-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; margin: 0 6px 24px; }
+.lv-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; letter-spacing: -0.02em; margin: 0 6px 24px; }
 .lv-logo { width: 32px; height: 32px; flex: none; display: inline-flex; }
 .lv-logo svg { display: block; }
 .lv-nav { all: unset; box-sizing: border-box; display: flex; align-items: center; min-height: 42px; padding: 0 12px; border-radius: 12px; color: var(--lv-muted); font-size: 14px; cursor: pointer; }
